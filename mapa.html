@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/MarkerCluster.css">
+        <link rel="stylesheet" href="css/MarkerCluster.Default.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <style>
+        * { box-sizing: border-box; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        /* ── Barra de navegação ── */
+        #site-nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 44px;
+            background: #1a3a5c;
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            z-index: 9999;
+            gap: 6px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+        }
+        #site-nav .nav-brand {
+            color: #fff;
+            font-weight: 700;
+            font-size: 14px;
+            white-space: nowrap;
+            margin-right: 10px;
+            letter-spacing: 0.3px;
+        }
+        #site-nav a {
+            color: #cfe2f3;
+            text-decoration: none;
+            font-size: 13px;
+            padding: 5px 12px;
+            border-radius: 4px;
+            transition: background 0.18s, color 0.18s;
+            white-space: nowrap;
+        }
+        #site-nav a:hover { background: rgba(255,255,255,0.15); color: #fff; }
+        #site-nav a.active { background: rgba(255,255,255,0.22); color: #fff; font-weight: 600; }
+        #site-nav .nav-sep { color: rgba(255,255,255,0.3); font-size: 18px; margin: 0 2px; }
+        /* ── Mapa abaixo da nav ── */
+        #map {
+            position: absolute;
+            top: 44px;
+            left: 0; right: 0; bottom: 0;
+            width: 100%;
+        }
+        /* ── Legenda raster no painel de camadas ── */
+        .raster-legend-img {
+            display: block;
+            max-width: 190px;
+            margin: 4px 0 2px 2px;
+            border-radius: 3px;
+        }
+        </style>
+        <title>Mapa | Castro/PR</title>
+    </head>
+    <body>
+        <!-- Barra de navegação do site -->
+        <nav id="site-nav">
+            <span class="nav-brand">🗺 Castro/PR — SIG2</span>
+            <span class="nav-sep">|</span>
+            <a href="index.html">Início</a>
+            <a href="mapa.html" class="active">Mapa Interativo</a>
+            <a href="metadados.html">Metadados</a>
+        </nav>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="js/leaflet.markercluster.js"></script>
+        <script src="data/Castro_4.js"></script>
+        <script src="data/ImveisCAR_5.js"></script>
+        <script src="data/Nascentes_6.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        })
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var title = new L.Control({'position':'topleft'});
+        title.onAdd = function (map) {
+            this._div = L.DomUtil.create('div', 'info');
+            this.update();
+            return this._div;
+        };
+        title.update = function () {
+            this._div.innerHTML = '<h2>Município de Castro/PR</h2>';
+        };
+        title.addTo(map);
+        var abstract = new L.Control({'position':'bottomleft'});
+        abstract.onAdd = function (map) {
+            this._div = L.DomUtil.create('div',
+            'leaflet-control abstract');
+            this._div.id = 'abstract'
+
+                abstract.show();
+                return this._div;
+            };
+            abstract.show = function () {
+                this._div.classList.remove("abstract");
+                this._div.classList.add("abstractUncollapsed");
+                this._div.innerHTML = 'Projeto feito na disciplina SIG2.<br />Autora: Catherine T. de Almeida<br />Data: 28/04/2026';
+        };
+        abstract.addTo(map);
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+            if (bounds_group.getLayers().length) {
+                map.fitBounds(bounds_group.getBounds());
+            }
+            map.setMaxBounds(map.getBounds());
+            map.setMinZoom(map.getZoom());
+        }
+        map.createPane('pane_GoogleHybrid_0');
+        map.getPane('pane_GoogleHybrid_0').style.zIndex = 400;
+        var layer_GoogleHybrid_0 = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleHybrid_0',
+            opacity: 1.0,
+            attribution: '<a href="https://www.google.at/permissions/geoguidelines/attr-guide.html">Map data ©2015 Google</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_GoogleHybrid_0;
+        map.createPane('pane_GoogleRoad_1');
+        map.getPane('pane_GoogleRoad_1').style.zIndex = 401;
+        var layer_GoogleRoad_1 = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleRoad_1',
+            opacity: 1.0,
+            attribution: '<a href="https://www.google.at/permissions/geoguidelines/attr-guide.html">Map data ©2015 Google</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_GoogleRoad_1;
+        map.createPane('pane_Positron_2');
+        map.getPane('pane_Positron_2').style.zIndex = 402;
+        var layer_Positron_2 = L.tileLayer('https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', {
+            pane: 'pane_Positron_2',
+            opacity: 1.0,
+            attribution: '<a href="https://cartodb.com/basemaps/">Map tiles by CartoDB, under CC BY 4.0. Data by OpenStreetMap, under ODbL.</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_Positron_2;
+        map.addLayer(layer_Positron_2);
+        map.createPane('pane_MDEFABDEM90m_3');
+        map.getPane('pane_MDEFABDEM90m_3').style.zIndex = 403;
+        var img_MDEFABDEM90m_3 = 'data/MDEFABDEM90m_3.png';
+        var img_bounds_MDEFABDEM90m_3 = [[-25.180744683629662,-50.26734290621944],[-24.43835551406852,-49.471231541287736]];
+        var layer_MDEFABDEM90m_3 = new L.imageOverlay(img_MDEFABDEM90m_3,
+                                              img_bounds_MDEFABDEM90m_3,
+                                              {pane: 'pane_MDEFABDEM90m_3'});
+        bounds_group.addLayer(layer_MDEFABDEM90m_3);
+        function pop_Castro_4(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">NM_MUN</th>\
+                        <td>' + (feature.properties['NM_MUN'] !== null ? autolinker.link(String(feature.properties['NM_MUN']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">NM_RGI</th>\
+                        <td>' + (feature.properties['NM_RGI'] !== null ? autolinker.link(String(feature.properties['NM_RGI']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">NM_RGINT</th>\
+                        <td>' + (feature.properties['NM_RGINT'] !== null ? autolinker.link(String(feature.properties['NM_RGINT']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">NM_UF</th>\
+                        <td class="visible-with-data" id="NM_UF">' + (feature.properties['NM_UF'] !== null ? autolinker.link(String(feature.properties['NM_UF']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td class="visible-with-data" id="SIGLA_UF" colspan="2"><strong>SIGLA_UF</strong><br />' + (feature.properties['SIGLA_UF'] !== null ? autolinker.link(String(feature.properties['SIGLA_UF']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">NM_REGIAO</th>\
+                        <td>' + (feature.properties['NM_REGIAO'] !== null ? autolinker.link(String(feature.properties['NM_REGIAO']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">AREA_KM2</th>\
+                        <td>' + (feature.properties['AREA_KM2'] !== null ? autolinker.link(String(feature.properties['AREA_KM2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['USE'] !== null ? '<img src="images/' + String(feature.properties['USE']).replace(/[\\/:]/g, '_').trim().replace(/'/g, '\'').replace(/"/g, '&quot;') + '">' : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Castro_4_0() {
+            return {
+                pane: 'pane_Castro_4',
+                opacity: 1,
+                color: 'rgba(228,26,28,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Castro_4');
+        map.getPane('pane_Castro_4').style.zIndex = 404;
+        map.getPane('pane_Castro_4').style['mix-blend-mode'] = 'normal';
+        var layer_Castro_4 = new L.geoJson(json_Castro_4, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Castro_4',
+            layerName: 'layer_Castro_4',
+            pane: 'pane_Castro_4',
+            onEachFeature: pop_Castro_4,
+            style: style_Castro_4_0,
+        });
+        bounds_group.addLayer(layer_Castro_4);
+        map.addLayer(layer_Castro_4);
+        function pop_ImveisCAR_5(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">status_imovel</th>\
+                        <td>' + (feature.properties['status_imovel'] !== null ? autolinker.link(String(feature.properties['status_imovel']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">dat_criacao</th>\
+                        <td>' + (feature.properties['dat_criacao'] !== null ? autolinker.link(String(feature.properties['dat_criacao']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Área (m2)</th>\
+                        <td>' + (feature.properties['area'] !== null ? autolinker.link(String(feature.properties['area']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">condicao</th>\
+                        <td>' + (feature.properties['condicao'] !== null ? autolinker.link(String(feature.properties['condicao']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">m_fiscal</th>\
+                        <td>' + (feature.properties['m_fiscal'] !== null ? autolinker.link(String(feature.properties['m_fiscal']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">tipo_imovel</th>\
+                        <td>' + (feature.properties['tipo_imovel'] !== null ? autolinker.link(String(feature.properties['tipo_imovel']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_ImveisCAR_5_0(feature) {
+            switch(String(feature.properties['tipo_imovel'])) {
+                case 'AST':
+                    return {
+                pane: 'pane_ImveisCAR_5',
+                opacity: 1,
+                color: 'rgba(0,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(179,127,222,0.5019607843137255)',
+                interactive: true,
+            }
+                    break;
+                case 'IRU':
+                    return {
+                pane: 'pane_ImveisCAR_5',
+                opacity: 1,
+                color: 'rgba(0,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(205,223,189,0.5019607843137255)',
+                interactive: true,
+            }
+                    break;
+                case 'PCT':
+                    return {
+                pane: 'pane_ImveisCAR_5',
+                opacity: 1,
+                color: 'rgba(0,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(204,105,100,0.5019607843137255)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_ImveisCAR_5');
+        map.getPane('pane_ImveisCAR_5').style.zIndex = 405;
+        map.getPane('pane_ImveisCAR_5').style['mix-blend-mode'] = 'normal';
+        var layer_ImveisCAR_5 = new L.geoJson(json_ImveisCAR_5, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_ImveisCAR_5',
+            layerName: 'layer_ImveisCAR_5',
+            pane: 'pane_ImveisCAR_5',
+            onEachFeature: pop_ImveisCAR_5,
+            style: style_ImveisCAR_5_0,
+        });
+        bounds_group.addLayer(layer_ImveisCAR_5);
+        map.addLayer(layer_ImveisCAR_5);
+        function pop_Nascentes_6(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">objectid</th>\
+                        <td class="visible-with-data" id="objectid">' + (feature.properties['objectid'] !== null ? autolinker.link(String(feature.properties['objectid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Nascentes_6_0() {
+            return {
+                pane: 'pane_Nascentes_6',
+                radius: 2.0,
+                opacity: 1,
+                color: 'rgba(69,140,180,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(166,206,227,0.5019607843137255)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Nascentes_6');
+        map.getPane('pane_Nascentes_6').style.zIndex = 406;
+        map.getPane('pane_Nascentes_6').style['mix-blend-mode'] = 'normal';
+        var layer_Nascentes_6 = new L.geoJson(json_Nascentes_6, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Nascentes_6',
+            layerName: 'layer_Nascentes_6',
+            pane: 'pane_Nascentes_6',
+            onEachFeature: pop_Nascentes_6,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_Nascentes_6_0(feature));
+            },
+        });
+        var cluster_Nascentes_6 = new L.MarkerClusterGroup({showCoverageOnHover: false,
+            spiderfyDistanceMultiplier: 2});
+        cluster_Nascentes_6.addLayer(layer_Nascentes_6);
+
+        bounds_group.addLayer(layer_Nascentes_6);
+        var overlaysTree = [
+        {label: '<b>Camadas</b>',  selectAllCheckbox: true, children: [
+            {label: '<img src="legend/Nascentes_6.png" /> Nascentes', layer: cluster_Nascentes_6},
+            {label: 'Imóveis CAR<br /><table><tr><td style="text-align: center;"><img src="legend/ImveisCAR_5_AST0.png" /></td><td>AST</td></tr><tr><td style="text-align: center;"><img src="legend/ImveisCAR_5_IRU1.png" /></td><td>IRU</td></tr><tr><td style="text-align: center;"><img src="legend/ImveisCAR_5_PCT2.png" /></td><td>PCT</td></tr></table>', layer: layer_ImveisCAR_5},
+            {label: '<img src="legend/Castro_4.png" /> Castro', layer: layer_Castro_4},
+            {label: 'MDE (FABDEM 90 m)<br><img src="legend/legenda_raster.png" class="raster-legend-img" alt="Legenda MDE" />', layer: layer_MDEFABDEM90m_3},]},
+        {label: '<b>Basemaps</b>',  selectAllCheckbox: true, children: [
+            {label: "Positron", layer: layer_Positron_2, radioGroup: 'bm' },
+            {label: "Google Road", layer: layer_GoogleRoad_1, radioGroup: 'bm' },
+            {label: "Google Hybrid", layer: layer_GoogleHybrid_0, radioGroup: 'bm' },]},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: true,
+        });
+        lay.addTo(map);
+        setBounds();
+        L.ImageOverlay.include({
+            getBounds: function () {
+                return this._bounds;
+            }
+        });
+        </script>        
+    </body>
+</html>

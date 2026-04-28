@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Município de Castro/PR</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f4f8;
+      color: #1e2d3d;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      background: #1a3a5c;
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      height: 50px;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      gap: 6px;
+    }
+    .nav-brand { color: #fff; font-weight: 700; font-size: 15px; margin-right: 12px; letter-spacing: 0.3px; white-space: nowrap; }
+    .nav-sep { color: rgba(255,255,255,0.3); font-size: 20px; margin: 0 2px; }
+    nav a { color: #cfe2f3; text-decoration: none; font-size: 14px; padding: 6px 14px; border-radius: 4px; transition: background 0.18s, color 0.18s; white-space: nowrap; }
+    nav a:hover  { background: rgba(255,255,255,0.15); color: #fff; }
+    nav a.active { background: rgba(255,255,255,0.22); color: #fff; font-weight: 600; }
+    .hero { position: relative; height: 420px; overflow: hidden; flex-shrink: 0; }
+    .hero img { width: 100%; height: 100%; object-fit: cover; object-position: center 60%; display: block; }
+    .hero-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to bottom, rgba(10,28,50,0.35) 0%, rgba(10,28,50,0.70) 70%, rgba(10,28,50,0.88) 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      padding: 36px 24px; text-align: center;
+    }
+    .hero-overlay h1 { color: #fff; font-size: clamp(1.6rem,4vw,2.6rem); font-weight: 800; text-shadow: 0 2px 8px rgba(0,0,0,0.6); margin-bottom: 10px; }
+    .hero-overlay p  { color: #cde8ff; font-size: clamp(0.9rem,2vw,1.1rem); max-width: 680px; text-shadow: 0 1px 4px rgba(0,0,0,0.5); line-height: 1.5; }
+    .hero-caption { position: absolute; bottom: 8px; right: 12px; color: rgba(255,255,255,0.55); font-size: 11px; font-style: italic; }
+    .btn-map-wrap { display: flex; justify-content: center; margin: -28px auto 0; position: relative; z-index: 5; }
+    .btn-map {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: #1a6e3c; color: #fff; text-decoration: none;
+      font-size: 1rem; font-weight: 700; padding: 14px 36px; border-radius: 40px;
+      box-shadow: 0 4px 16px rgba(26,110,60,0.45);
+      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    }
+    .btn-map:hover { background: #155c31; transform: translateY(-2px); box-shadow: 0 6px 22px rgba(26,110,60,0.55); }
+    main { max-width: 960px; width: 100%; margin: 40px auto 0; padding: 0 20px 60px; flex: 1; }
+    .card { background: #fff; border-radius: 10px; padding: 28px 32px; margin-bottom: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); }
+    .card h2 { color: #1a3a5c; font-size: 1.25rem; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 2px solid #e1eaf5; display: flex; align-items: center; gap: 10px; }
+    .card p { line-height: 1.75; color: #374a5e; margin-bottom: 10px; }
+    .card p:last-child { margin-bottom: 0; }
+    .layers-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(200px,1fr)); gap: 14px; margin-top: 16px; }
+    .layer-card { background: #f5f9fe; border: 1px solid #d0dff0; border-radius: 8px; padding: 14px 16px; }
+    .layer-card .badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; padding: 2px 8px; border-radius: 20px; margin-bottom: 8px; }
+    .badge-raster  { background: #fce8b2; color: #7a4f00; }
+    .badge-polygon { background: #d6ead6; color: #1a5c1a; }
+    .badge-point   { background: #cee5f2; color: #0a4a72; }
+    .layer-card h3 { font-size: 0.92rem; color: #1a3a5c; margin-bottom: 5px; }
+    .layer-card p  { font-size: 0.82rem; color: #5a7080; line-height: 1.5; margin: 0; }
+    .how-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap: 14px; margin-top: 16px; }
+    .how-item { display: flex; gap: 12px; align-items: flex-start; }
+    .how-icon { font-size: 1.5rem; flex-shrink: 0; line-height: 1; margin-top: 2px; }
+    .how-item strong { display: block; color: #1a3a5c; margin-bottom: 3px; font-size: 0.9rem; }
+    .how-item p { font-size: 0.83rem; color: #5a7080; line-height: 1.5; margin: 0; }
+    footer { background: #1a3a5c; color: rgba(255,255,255,0.65); text-align: center; padding: 18px 20px; font-size: 13px; line-height: 1.7; }
+    footer strong { color: rgba(255,255,255,0.9); }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <span class="nav-brand">&#x1F5FA; Castro/PR &mdash; SIG2</span>
+    <span class="nav-sep">|</span>
+    <a href="index.html" class="active">In&iacute;cio</a>
+    <a href="mapa.html">Mapa Interativo</a>
+    <a href="metadados.html">Metadados</a>
+  </nav>
+
+  <section class="hero">
+    <img src="images/C__catherine_sig2_aula9_morro-do-cristo-castro-1068x600.jpg" alt="Morro do Cristo &mdash; Castro/PR">
+    <div class="hero-overlay">
+      <h1>Munic&iacute;pio de Castro/PR</h1>
+      <p>Mapeamento interativo de dados territoriais e ambientais do munic&iacute;pio de Castro, Paran&aacute;. Projeto elaborado na disciplina de SIG 2.</p>
+    </div>
+    <span class="hero-caption">Vista do Morro do Cristo &mdash; Castro/PR</span>
+  </section>
+
+  <div class="btn-map-wrap">
+    <a href="mapa.html" class="btn-map">&#x1F5FA; Acessar o Mapa Interativo</a>
+  </div>
+
+  <main>
+
+    <div class="card">
+      <h2>&#x1F4CC; Sobre o Projeto</h2>
+      <p>Este projeto foi desenvolvido como atividade pr&aacute;tica da disciplina <strong>SIG 2</strong>, com o objetivo de integrar dados geoespaciais de diferentes fontes em um mapa web interativo e acess&iacute;vel, sem necessidade de software SIG desktop para sua consulta.</p>
+      <p>A &aacute;rea de estudo &eacute; o <strong>munic&iacute;pio de Castro</strong>, localizado na regi&atilde;o dos Campos Gerais, no estado do Paran&aacute;. O munic&iacute;pio destaca-se pela sua import&acirc;ncia agropecu&aacute;ria e pelos relevantes recursos h&iacute;dricos e naturais da regi&atilde;o.</p>
+      <p>O projeto integra quatro camadas de dados: o modelo digital de eleva&ccedil;&atilde;o (MDE), o limite municipal, os im&oacute;veis registrados no Cadastro Ambiental Rural (CAR) e os pontos de nascentes identificados no munic&iacute;pio.</p>
+    </div>
+
+    <div class="card">
+      <h2>&#x1F4C2; Camadas Dispon&iacute;veis</h2>
+      <p>O mapa cont&eacute;m 4 camadas tem&aacute;ticas que podem ser ativadas e desativadas individualmente no painel de camadas (canto superior direito do mapa):</p>
+      <div class="layers-grid">
+        <div class="layer-card">
+          <span class="badge badge-raster">Raster</span>
+          <h3>MDE FABDEM 90 m</h3>
+          <p>Modelo Digital de Eleva&ccedil;&atilde;o derivado do FABDEM (Forest And Buildings removed Copernicus DEM), resolu&ccedil;&atilde;o de 90 m. Representa o relevo do terreno sem edifica&ccedil;&otilde;es e vegeta&ccedil;&atilde;o.</p>
+        </div>
+        <div class="layer-card">
+          <span class="badge badge-polygon">Pol&iacute;gono</span>
+          <h3>Limite Municipal &mdash; Castro</h3>
+          <p>Delimita&ccedil;&atilde;o pol&iacute;tico-administrativa do munic&iacute;pio de Castro/PR, conforme malha municipal do IBGE.</p>
+        </div>
+        <div class="layer-card">
+          <span class="badge badge-polygon">Pol&iacute;gono</span>
+          <h3>Im&oacute;veis CAR</h3>
+          <p>Im&oacute;veis rurais registrados no Cadastro Ambiental Rural (SICAR/SFB), classificados por tipo: <strong>AST</strong> (Assentamento), <strong>IRU</strong> (Im&oacute;vel Rural), <strong>PCT</strong> (Povos e Comunidades Tradicionais).</p>
+        </div>
+        <div class="layer-card">
+          <span class="badge badge-point">Ponto</span>
+          <h3>Nascentes</h3>
+          <p>Pontos de nascentes d&rsquo;&aacute;gua mapeados no munic&iacute;pio de Castro/PR, fundamentais para a gest&atilde;o dos recursos h&iacute;dricos e APP rip&aacute;rias.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>&#x1F5B1; Como Usar o Mapa</h2>
+      <div class="how-grid">
+        <div class="how-item">
+          <span class="how-icon">&#x1F50D;</span>
+          <div><strong>Navegar</strong><p>Use o scroll do mouse ou os bot&otilde;es +/&minus; para dar zoom. Arraste para mover o mapa.</p></div>
+        </div>
+        <div class="how-item">
+          <span class="how-icon">&#x1F5C2;</span>
+          <div><strong>Ativar camadas</strong><p>Clique no &iacute;cone de camadas (canto superior direito) para ligar/desligar cada camada e basemap.</p></div>
+        </div>
+        <div class="how-item">
+          <span class="how-icon">&#x1F4AC;</span>
+          <div><strong>Consultar atributos</strong><p>Clique sobre qualquer fei&ccedil;&atilde;o do mapa para exibir um popup com seus atributos e informa&ccedil;&otilde;es.</p></div>
+        </div>
+        <div class="how-item">
+          <span class="how-icon">&#x1F4CF;</span>
+          <div><strong>Medir dist&acirc;ncias</strong><p>Use a ferramenta de medi&ccedil;&atilde;o (ícone de r&eacute;gua) para calcular dist&acirc;ncias e &aacute;reas no mapa.</p></div>
+        </div>
+        <div class="how-item">
+          <span class="how-icon">&#x1F5BC;</span>
+          <div><strong>Trocar basemap</strong><p>No painel de camadas, escolha entre Positron (mapa claro), Google Road ou Google Hybrid (sat&eacute;lite).</p></div>
+        </div>
+        <div class="how-item">
+          <span class="how-icon">&#x1F4CB;</span>
+          <div><strong>Ver legenda do MDE</strong><p>A legenda de cores do modelo de eleva&ccedil;&atilde;o est&aacute; dispon&iacute;vel no painel de camadas, junto &agrave; entrada do MDE FABDEM.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>&#x1F469;&#x200D;&#x1F4BB; Autoria e Dados do Projeto</h2>
+      <p><strong>Autora:</strong> Catherine T. de Almeida</p>
+      <p><strong>Disciplina:</strong> SIG 2</p>
+      <p><strong>Data de elabora&ccedil;&atilde;o:</strong> 28/04/2026</p>
+      <p><strong>Ferramentas:</strong> QGIS 3.x &middot; Plugin qgis2web &middot; GitHub Pages</p>
+      <p><strong>&Aacute;rea de estudo:</strong> Munic&iacute;pio de Castro &mdash; Paran&aacute;, Brasil</p>
+    </div>
+
+  </main>
+
+  <footer>
+    <strong>Munic&iacute;pio de Castro/PR</strong><br>
+    Elaborado com QGIS, qgis2web (Leaflet) e GitHub Pages &nbsp;&middot;&nbsp; Disciplina SIG 2 &nbsp;&middot;&nbsp; 2026
+  </footer>
+
+</body>
+</html>

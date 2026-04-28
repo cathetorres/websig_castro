@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Metadados | Castro/PR &mdash; SIG2</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f4f8; color: #1e2d3d; min-height: 100vh; display: flex; flex-direction: column; }
+    /* nav */
+    nav { position: sticky; top: 0; background: #1a3a5c; display: flex; align-items: center; padding: 0 24px; height: 50px; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.3); gap: 6px; }
+    .nav-brand { color: #fff; font-weight: 700; font-size: 15px; margin-right: 12px; white-space: nowrap; }
+    .nav-sep { color: rgba(255,255,255,0.3); font-size: 20px; margin: 0 2px; }
+    nav a { color: #cfe2f3; text-decoration: none; font-size: 14px; padding: 6px 14px; border-radius: 4px; transition: background 0.18s, color 0.18s; white-space: nowrap; }
+    nav a:hover  { background: rgba(255,255,255,0.15); color: #fff; }
+    nav a.active { background: rgba(255,255,255,0.22); color: #fff; font-weight: 600; }
+    /* header da página */
+    .page-header { background: linear-gradient(135deg, #1a3a5c 0%, #1a5c72 100%); color: #fff; padding: 40px 24px 36px; text-align: center; }
+    .page-header h1 { font-size: clamp(1.4rem,3.5vw,2rem); font-weight: 800; margin-bottom: 8px; }
+    .page-header p  { color: #cde8ff; font-size: 0.95rem; max-width: 640px; margin: 0 auto; line-height: 1.6; }
+    /* conteúdo */
+    main { max-width: 1040px; width: 100%; margin: 36px auto 0; padding: 0 20px 60px; flex: 1; }
+    /* seção de camada */
+    .meta-section {
+      background: #fff;
+      border-radius: 10px;
+      margin-bottom: 28px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+      overflow: hidden;
+    }
+    .meta-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 24px;
+      background: #f5f9fe;
+      border-bottom: 2px solid #e1eaf5;
+    }
+    .meta-header .layer-icon { font-size: 1.8rem; flex-shrink: 0; }
+    .meta-header h2 { font-size: 1.05rem; color: #1a3a5c; font-weight: 700; margin-bottom: 3px; }
+    .meta-header .layer-type { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; padding: 2px 10px; border-radius: 20px; }
+    .t-raster  { background: #fce8b2; color: #7a4f00; }
+    .t-polygon { background: #d6ead6; color: #1a5c1a; }
+    .t-point   { background: #cee5f2; color: #0a4a72; }
+    /* tabela de metadados */
+    .meta-table-wrap { overflow-x: auto; padding: 0 24px 22px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.88rem; }
+    thead th { background: #1a3a5c; color: #fff; padding: 10px 14px; text-align: left; font-weight: 600; white-space: nowrap; }
+    tbody tr:nth-child(odd)  { background: #f7fafd; }
+    tbody tr:nth-child(even) { background: #fff; }
+    tbody td { padding: 9px 14px; color: #374a5e; border-bottom: 1px solid #e8eef5; vertical-align: top; line-height: 1.55; }
+    tbody td:first-child { font-weight: 600; color: #1a3a5c; white-space: nowrap; width: 200px; }
+    a.src-link { color: #1a6e9c; word-break: break-all; }
+    a.src-link:hover { text-decoration: underline; }
+    /* preview da legenda */
+    .legend-preview { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; margin-top: 6px; }
+    .legend-preview img { border: 1px solid #d0dff0; border-radius: 4px; }
+    .legend-icons { display: flex; flex-direction: column; gap: 6px; }
+    .legend-row { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: #374a5e; }
+    .legend-swatch { width: 22px; height: 14px; border: 1px solid rgba(0,0,0,0.2); border-radius: 2px; flex-shrink: 0; }
+    /* nota geral */
+    .note-card { background: #fff8e1; border-left: 4px solid #f4b400; border-radius: 6px; padding: 16px 20px; margin-bottom: 28px; font-size: 0.88rem; color: #5c4000; line-height: 1.6; }
+    .note-card strong { color: #3d2c00; }
+    footer { background: #1a3a5c; color: rgba(255,255,255,0.65); text-align: center; padding: 18px 20px; font-size: 13px; line-height: 1.7; }
+    footer strong { color: rgba(255,255,255,0.9); }
+  </style>
+</head>
+<body>
+
+  <!-- Navegação -->
+  <nav>
+    <span class="nav-brand">&#x1F5FA; Castro/PR &mdash; SIG2</span>
+    <span class="nav-sep">|</span>
+    <a href="index.html">In&iacute;cio</a>
+    <a href="mapa.html">Mapa Interativo</a>
+    <a href="metadados.html" class="active">Metadados</a>
+  </nav>
+
+  <!-- Cabeçalho da página -->
+  <header class="page-header">
+    <h1>&#x1F4D1; Metadados das Camadas</h1>
+    <p>Documenta&ccedil;&atilde;o das quatro camadas geoespaciais utilizadas no WebSIG do Munic&iacute;pio de Castro/PR. Os metadados seguem as diretrizes ISO 19115 e eCat/INDE.</p>
+  </header>
+
+  <main>
+
+    <!-- Nota geral -->
+    <div class="note-card">
+      <strong>&#x2139;&#xFE0F; Como interpretar os metadados:</strong> cada seção abaixo descreve uma camada do mapa, com informações sobre origem, data, sistema de referência, licença e responsável pelos dados. Essas informações são essenciais para avaliar a qualidade e a adequação dos dados para análises geoespaciais.
+    </div>
+
+    <!-- ── Camada 1: MDE FABDEM ── -->
+    <section class="meta-section">
+      <div class="meta-header">
+        <span class="layer-icon">&#x1F3D4;</span>
+        <div>
+          <h2>MDE FABDEM 90 m &mdash; Modelo Digital de Eleva&ccedil;&atilde;o</h2>
+          <span class="layer-type t-raster">Raster</span>
+        </div>
+      </div>
+      <div class="meta-table-wrap">
+        <table>
+          <thead><tr><th>Campo</th><th>Descri&ccedil;&atilde;o</th></tr></thead>
+          <tbody>
+            <tr><td>T&iacute;tulo</td><td>FABDEM &mdash; Forest And Buildings removed Copernicus DEM, Munic&iacute;pio de Castro/PR</td></tr>
+            <tr><td>Resumo</td><td>Modelo Digital de Eleva&ccedil;&atilde;o (MDE) com remo&ccedil;&atilde;o de cobertura florestal e edifica&ccedil;&otilde;es, derivado do Copernicus DEM (GLO-90). Representa o relevo nu do terreno (DTM &mdash; Digital Terrain Model) com resolu&ccedil;&atilde;o espacial de 90 m.</td></tr>
+            <tr><td>Fonte original</td><td><a class="src-link" href="https://data.bris.ac.uk/data/dataset/s5hqmjcdj8yo2ibzi9b4ew3sn" target="_blank">University of Bristol &mdash; FABDEM v1-2 (data.bris.ac.uk)</a></td></tr>
+            <tr><td>Resolu&ccedil;&atilde;o espacial</td><td>90 metros (1 arc-segundo)</td></tr>
+            <tr><td>Sistema de Refer&ecirc;ncia</td><td>WGS 84 / Geographic (EPSG:4326)</td></tr>
+            <tr><td>Extens&atilde;o geogr&aacute;fica</td><td>Latitude: &minus;25,18 a &minus;24,44 &deg;S &nbsp;|&nbsp; Longitude: &minus;50,27 a &minus;49,47 &deg;W</td></tr>
+            <tr><td>Data de publica&ccedil;&atilde;o</td><td>2022 (v1-2)</td></tr>
+            <tr><td>Data de aquisi&ccedil;&atilde;o</td><td>Abril de 2026</td></tr>
+            <tr><td>Tipo de dado</td><td>Raster GeoTIFF exportado como PNG para o WebSIG</td></tr>
+            <tr><td>Classifica&ccedil;&atilde;o das cores</td><td>Gradiente hipsom&eacute;trico adaptado: tons escuros = &aacute;reas baixas; tons claros/amarelados = &aacute;reas elevadas. Ver legenda no painel de camadas do mapa.</td></tr>
+            <tr><td>Licen&ccedil;a</td><td>Creative Commons Attribution 4.0 International (CC BY 4.0)</td></tr>
+            <tr><td>Cita&ccedil;&atilde;o recomendada</td><td>Hawker et al. (2022). A 30 m global map of elevation with forests and buildings removed. <em>Environmental Research Letters</em>, 17(2), 024016. DOI: 10.1088/1748-9326/ac4d4f</td></tr>
+            <tr><td>Respons&aacute;vel pelo processamento</td><td>Catherine T. de Almeida &mdash; Disciplina SIG 2 (2026)</td></tr>
+            <tr>
+              <td>Legenda</td>
+              <td>
+                <div class="legend-preview">
+                  <img src="legend/legenda_raster.png" style="max-height:160px;" alt="Legenda MDE FABDEM">
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── Camada 2: Castro (Limite) ── -->
+    <section class="meta-section">
+      <div class="meta-header">
+        <span class="layer-icon">&#x1F5FA;</span>
+        <div>
+          <h2>Limite Municipal &mdash; Castro/PR</h2>
+          <span class="layer-type t-polygon">Pol&iacute;gono</span>
+        </div>
+      </div>
+      <div class="meta-table-wrap">
+        <table>
+          <thead><tr><th>Campo</th><th>Descri&ccedil;&atilde;o</th></tr></thead>
+          <tbody>
+            <tr><td>T&iacute;tulo</td><td>Limite Municipal &mdash; Munic&iacute;pio de Castro, Paran&aacute;</td></tr>
+            <tr><td>Resumo</td><td>Pol&iacute;gono da delimita&ccedil;&atilde;o pol&iacute;tico-administrativa do munic&iacute;pio de Castro/PR, extra&iacute;do da malha municipal digital do IBGE. Utilizado como moldura da &aacute;rea de estudo.</td></tr>
+            <tr><td>Fonte original</td><td><a class="src-link" href="https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html" target="_blank">IBGE &mdash; Malha Municipal Digital (ibge.gov.br)</a></td></tr>
+            <tr><td>Escala de refer&ecirc;ncia</td><td>1:250.000</td></tr>
+            <tr><td>Sistema de Refer&ecirc;ncia</td><td>SIRGAS 2000 / WGS 84 (EPSG:4674 / EPSG:4326)</td></tr>
+            <tr><td>Atributos principais</td><td>NM_MUN (nome do munic&iacute;pio), NM_UF (unidade federativa), SIGLA_UF, NM_REGIAO, AREA_KM2, NM_RGI, NM_RGINT</td></tr>
+            <tr><td>Data de publica&ccedil;&atilde;o</td><td>2022</td></tr>
+            <tr><td>Data de aquisi&ccedil;&atilde;o</td><td>Abril de 2026</td></tr>
+            <tr><td>Formato original</td><td>Shapefile (.shp) &rarr; exportado como GeoJSON para o WebSIG</td></tr>
+            <tr><td>Simbologia no mapa</td><td>Contorno vermelho (#E41A1C), espessura 4 px, sem preenchimento</td></tr>
+            <tr><td>Licen&ccedil;a</td><td>Dados abertos IBGE &mdash; uso livre, desde que citada a fonte</td></tr>
+            <tr><td>Respons&aacute;vel pelo processamento</td><td>Catherine T. de Almeida &mdash; Disciplina SIG 2 (2026)</td></tr>
+            <tr>
+              <td>Legenda</td>
+              <td>
+                <div class="legend-preview">
+                  <img src="legend/Castro_4.png" alt="Legenda Castro" style="height:20px;">
+                  <span style="font-size:0.85rem;color:#374a5e;align-self:center;">Limite municipal</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── Camada 3: Imóveis CAR ── -->
+    <section class="meta-section">
+      <div class="meta-header">
+        <span class="layer-icon">&#x1F3D7;</span>
+        <div>
+          <h2>Im&oacute;veis CAR &mdash; Cadastro Ambiental Rural</h2>
+          <span class="layer-type t-polygon">Pol&iacute;gono</span>
+        </div>
+      </div>
+      <div class="meta-table-wrap">
+        <table>
+          <thead><tr><th>Campo</th><th>Descri&ccedil;&atilde;o</th></tr></thead>
+          <tbody>
+            <tr><td>T&iacute;tulo</td><td>Im&oacute;veis Rurais &mdash; CAR &mdash; Munic&iacute;pio de Castro/PR</td></tr>
+            <tr><td>Resumo</td><td>Per&iacute;metros dos im&oacute;veis rurais registrados no Sistema de Cadastro Ambiental Rural (SICAR), organizado pelo Servi&ccedil;o Florestal Brasileiro (SFB). O CAR &eacute; obrigat&oacute;rio para todos os im&oacute;veis rurais brasileiros (Lei 12.651/2012 &mdash; C&oacute;digo Florestal).</td></tr>
+            <tr><td>Fonte original</td><td><a class="src-link" href="https://www.car.gov.br/publico/municipios/downloads" target="_blank">SICAR/SFB &mdash; Servi&ccedil;o Florestal Brasileiro (car.gov.br)</a></td></tr>
+            <tr><td>Escala de refer&ecirc;ncia</td><td>Vari&aacute;vel (autodeclarado pelos propriet&aacute;rios)</td></tr>
+            <tr><td>Sistema de Refer&ecirc;ncia</td><td>SIRGAS 2000 (EPSG:4674)</td></tr>
+            <tr><td>Atributos principais</td><td>tipo_imovel (AST / IRU / PCT), status_imovel, dat_criacao, area (m&sup2;), condicao, m_fiscal</td></tr>
+            <tr><td>Classifica&ccedil;&atilde;o &mdash; tipo_imovel</td><td>
+              <div class="legend-icons">
+                <div class="legend-row"><div class="legend-swatch" style="background:rgba(179,127,222,0.5);"></div><strong>AST</strong> &mdash; Assentamento</div>
+                <div class="legend-row"><div class="legend-swatch" style="background:rgba(205,223,189,0.5);"></div><strong>IRU</strong> &mdash; Im&oacute;vel Rural (propriedade privada)</div>
+                <div class="legend-row"><div class="legend-swatch" style="background:rgba(204,105,100,0.5);"></div><strong>PCT</strong> &mdash; Povos e Comunidades Tradicionais</div>
+              </div>
+            </td></tr>
+            <tr><td>Data de publica&ccedil;&atilde;o</td><td>Atualiza&ccedil;&atilde;o cont&iacute;nua; vers&atilde;o utilizada: abril de 2026</td></tr>
+            <tr><td>Data de aquisi&ccedil;&atilde;o</td><td>Abril de 2026</td></tr>
+            <tr><td>Formato original</td><td>Shapefile (.shp) &rarr; exportado como GeoJSON para o WebSIG</td></tr>
+            <tr><td>Licen&ccedil;a</td><td>Dados p&uacute;blicos &mdash; SFB. Uso permitido com cita&ccedil;&atilde;o da fonte.</td></tr>
+            <tr><td>Observa&ccedil;&otilde;es</td><td>Os dados s&atilde;o autodeclarados pelos propriet&aacute;rios e podem n&atilde;o refletir a situa&ccedil;&atilde;o jur&iacute;dica definitiva do im&oacute;vel. Recomenda-se verificar a situa&ccedil;&atilde;o no SICAR.</td></tr>
+            <tr><td>Respons&aacute;vel pelo processamento</td><td>Catherine T. de Almeida &mdash; Disciplina SIG 2 (2026)</td></tr>
+            <tr>
+              <td>Legenda</td>
+              <td>
+                <div class="legend-preview">
+                  <div class="legend-icons">
+                    <div class="legend-row"><img src="legend/ImveisCAR_5_AST0.png" alt="AST"> AST &mdash; Assentamento</div>
+                    <div class="legend-row"><img src="legend/ImveisCAR_5_IRU1.png" alt="IRU"> IRU &mdash; Im&oacute;vel Rural</div>
+                    <div class="legend-row"><img src="legend/ImveisCAR_5_PCT2.png" alt="PCT"> PCT &mdash; Povos e Comunidades Tradicionais</div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── Camada 4: Nascentes ── -->
+    <section class="meta-section">
+      <div class="meta-header">
+        <span class="layer-icon">&#x1F4A7;</span>
+        <div>
+          <h2>Nascentes &mdash; Pontos de Nascentes d&rsquo;&Aacute;gua</h2>
+          <span class="layer-type t-point">Ponto</span>
+        </div>
+      </div>
+      <div class="meta-table-wrap">
+        <table>
+          <thead><tr><th>Campo</th><th>Descri&ccedil;&atilde;o</th></tr></thead>
+          <tbody>
+            <tr><td>T&iacute;tulo</td><td>Nascentes d&rsquo;&Aacute;gua &mdash; Munic&iacute;pio de Castro/PR</td></tr>
+            <tr><td>Resumo</td><td>Localiza&ccedil;&atilde;o pontual das nascentes d&rsquo;&aacute;gua mapeadas no munic&iacute;pio de Castro/PR. Nascentes s&atilde;o locais onde a &aacute;gua subterr&acirc;nea emerge &agrave; superf&iacute;cie naturalmente, sendo protegidas pelo C&oacute;digo Florestal (APPs no entorno de 50 m em &aacute;reas rurais).</td></tr>
+            <tr><td>Fonte original</td><td>Instituto &Aacute;guas do Paran&aacute; / Dados locais de mapeamento hidrogr&aacute;fico</td></tr>
+            <tr><td>Escala de refer&ecirc;ncia</td><td>Pontual (sem escala de captura definida)</td></tr>
+            <tr><td>Sistema de Refer&ecirc;ncia</td><td>SIRGAS 2000 (EPSG:4674)</td></tr>
+            <tr><td>Atributos principais</td><td>objectid (identificador &uacute;nico)</td></tr>
+            <tr><td>Data de aquisi&ccedil;&atilde;o</td><td>Abril de 2026</td></tr>
+            <tr><td>Formato original</td><td>Shapefile (.shp) &rarr; exportado como GeoJSON para o WebSIG</td></tr>
+            <tr><td>Simbologia no mapa</td><td>C&iacute;rculos azuis (#45A48C), raio 2 px, exibidos em cluster para &aacute;reas com alta densidade de pontos</td></tr>
+            <tr><td>Visualiza&ccedil;&atilde;o</td><td>Os pontos s&atilde;o agrupados (cluster) em escalas menores. Ao aproximar o zoom, os pontos individuais ficam vis&iacute;veis. Clique sobre um ponto ou cluster para ver detalhes.</td></tr>
+            <tr><td>Licen&ccedil;a</td><td>Dados p&uacute;blicos &mdash; uso permitido com cita&ccedil;&atilde;o da fonte</td></tr>
+            <tr><td>Respons&aacute;vel pelo processamento</td><td>Catherine T. de Almeida &mdash; Disciplina SIG 2 (2026)</td></tr>
+            <tr>
+              <td>Legenda</td>
+              <td>
+                <div class="legend-preview">
+                  <img src="legend/Nascentes_6.png" alt="Legenda Nascentes" style="height:22px;">
+                  <span style="font-size:0.85rem;color:#374a5e;align-self:center;">Nascente</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Basemaps -->
+    <section class="meta-section">
+      <div class="meta-header">
+        <span class="layer-icon">&#x1F5C3;</span>
+        <div>
+          <h2>Mapas de Fundo (Basemaps)</h2>
+          <span class="layer-type" style="background:#e8e8e8;color:#444;">Tile Layer</span>
+        </div>
+      </div>
+      <div class="meta-table-wrap">
+        <table>
+          <thead><tr><th>Basemap</th><th>Provedor</th><th>Tipo</th><th>Licen&ccedil;a</th></tr></thead>
+          <tbody>
+            <tr><td>Positron</td><td>CartoDB / OpenStreetMap</td><td>Mapa claro minimalista (padr&atilde;o)</td><td>CC BY 4.0 (CartoDB); ODbL (OSM)</td></tr>
+            <tr><td>Google Road</td><td>Google Maps</td><td>Mapa de ruas</td><td>Google Maps Terms of Service</td></tr>
+            <tr><td>Google Hybrid</td><td>Google Maps</td><td>Imagem de sat&eacute;lite com r&oacute;tulos</td><td>Google Maps Terms of Service</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <strong>WebSIG &mdash; Munic&iacute;pio de Castro/PR</strong><br>
+    Elaborado com QGIS, qgis2web (Leaflet) e GitHub Pages &nbsp;&middot;&nbsp; Disciplina SIG 2 &nbsp;&middot;&nbsp; 2026
+  </footer>
+
+</body>
+</html>
